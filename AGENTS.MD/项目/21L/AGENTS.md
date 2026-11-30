@@ -5,11 +5,11 @@
 # 工作目录与代码操作
 
 - 本地 `/home/yardie/Desktop/21L` 是 agent 入口，用于维护 `AGENTS.md`、项目技能、文档、日志与分析产物。本地根目录的 Git 仓库用于管理这些项目级资产。
-- 业务代码的权威工作树位于服务器 `10.79.29.23` 的 `/opt/jenkins_agent/workspace/zhuxm_Integ/`。代码编辑、业务仓库 Git 操作、编译和构建验证均在该服务器目录及其实际模块仓库中完成。
-- 通过 `ssh -p 5522 jenkins@10.79.29.23` 连接服务器。业务仓库 Git 操作前进入目标模块，执行 `pwd`、`git rev-parse --show-toplevel`、`git branch --show-current` 和 `git status --short`，确认仓库、分支和已有改动；不要默认集成目录本身是单一 Git 仓库。
+- 业务代码的权威工作树位于服务器 `10.79.29.23` 的 `/opt/jenkins_agent/workspace/zhuxm_Integ/`。业务源码的只读查询、编辑、Git 操作、编译和构建验证均在该服务器的实际模块工作树中完成。Bug 分析和后续追问涉及函数、调用链、返回值或行号时，直接查阅该工作树中的源码。
+- 通过 `ssh -p 5522 jenkins@10.79.29.23` 连接服务器。进入目标模块后执行 `pwd`、`git rev-parse --show-toplevel`、`git branch --show-current`、`git rev-parse HEAD` 和 `git status --short`，确认仓库、分支、提交及已有改动。旧版 Git 用 `git symbolic-ref --short HEAD` 查询分支。
 - 需要编译时，在服务器集成目录执行 `source add_environment.sh` 和 `./agent_build_zxm_21up.sh clean all release`。记录实际分支/提交、构建命令、日志及生成物；本地检查不能替代服务器编译结果。
-- 本地已有的 `application/`、`sdk/`、`package/` 等内容按本次任务用途使用。若作为代码副本参与分析，先核对其与服务器工作树的版本关系；业务代码修改以服务器工作树为准。
-- 本地挂载仅是访问远端文件的方式；不可用时通过 SSH 继续。报告中注明命令在本地还是服务器执行，并保留对应的真实路径。
+- 本地 `application/`、`sdk/`、`package/` 可用于版本或制品对照。回复和报告引用业务源码时，以实际查阅的服务器、模块路径、提交和文件行号为依据。经版本核对的本地链接仅作阅读导航。
+- 已确认指向上述服务器工作树的挂载可直接用于查码。挂载不可用时通过 SSH 继续。若服务器访问失败，注明失败原因和待核实的源码结论，可继续分析本地日志。报告中区分本地与服务器上执行的命令。
 
 # 启动必读：21L 烧录与调试
 
