@@ -2,16 +2,16 @@
 
 ## 修改范围
 
-- 仅修改 QNX 侧 app（`app/embedded-software/autoai-services`）及相关测试、文档。
-- Android 和 BSP 代码只作只读参考。若修复必须涉及这些范围，先说明原因、拟改内容与影响，获得用户确认后再修改；不自行修改或部署 Android/BSP 产物。
-
+- 默认修改范围为 QNX 侧 app（`app/embedded-software/autoai-services`）及相关测试、文档。
+- Android 和 BSP 代码默认只读。确需修改时，先通知用户并说明原因、拟改内容与影响，按用户确认的范围修改。Android 和 BSP 镜像由用户部署。
+- QNX 侧 app 联调需要修改 BSP 时，Agent 负责修改、提交并推送到对应 BSP 仓库的 Gerrit。核实推送成功后，将 Gerrit 变更链接和对应提交号提供给用户。由用户触发 Jenkins 编译 BSP 镜像，构建成功后由用户将该镜像烧录到板端，再基于新镜像继续联调。
 - PowerManager 新增或调整平台接口、扩展电源场景或更换平台时，先读 [PowerManager Agent 开发指南](app/embedded-software/autoai-services/power-manager/docs/AGENT_GUIDE.md)。
 
 ## Git 操作
 
 - 所有 Git 操作（包括 status、diff、log 等只读查询）必须通过 SSH 在服务器 `172.19.160.73` 的实际仓库目录执行，不在本机 SMB 挂载目录运行 Git。
 
-## 远程编译
+## QNX 侧 app 远程编译
 
 - 必须在服务器编译，不在本机 SMB 目录编译。SSH：`ssh yiwanming@172.19.160.73`；**服务器密码为一个 ASCII 空格（U+0020），不是空密码**，在密码提示中输入一个空格再回车；勿写入命令行或日志，认证失败即停止确认。
 - 本地源码：`app/embedded-software/autoai-services`。登录后确认服务器实际绝对路径，不使用 SMB URI 代替。
