@@ -1,4 +1,4 @@
 interface:
-  display_name: "21L Bug Analyse"
-  short_description: "Analyze 21L DLT logs and verify findings with Jev"
-  default_prompt: "Use $21l-bug-analyse to investigate this 21L issue with calibrated logs, source code and TypeSafe Jev verification under the current task constraints."
+  display_name: "21L 日志速查"
+  short_description: "读懂 21L 原生日志和 DLT 的时间戳、线程与收发报文字段"
+  default_prompt: "用 $21l-bug-analyse 帮我读懂这组 21L 日志的时间和报文字段。"
