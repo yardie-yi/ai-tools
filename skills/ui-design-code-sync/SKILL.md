@@ -9,16 +9,16 @@ description: 读取已登录的 UI 设计链接并同步到项目 UI 引擎。�
 
 用户需要了解如何提问或查看回答格式时，提供 [提问与回答示例](docs/ui-design-code-sync-使用说明.docx)。
 
-## 1. 准备 Browser Harness
+## 1. 准备 agent-browser
 
-查看设计链接前，先运行本 Skill 自带的 `scripts/bootstrap_browser_harness.py`。脚本路径必须相对于本 `SKILL.md` 解析。
+查看设计链接前，先运行 `python3 "<本 Skill>/scripts/bootstrap_agent_browser.py"`。脚本路径必须相对于本 `SKILL.md` 解析。
 
-- 已存在时复用现有 Browser Harness 和用户已登录的浏览器会话。
-- 不存在时由脚本优先通过 `uv tool` 安装；没有 `uv` 时使用 `python -m pip --user`。安装后验证命令可用。
+- 读取返回 JSON 的 `command` 字段作为下文的 `agent-browser` 路径。脚本会检测版本，缺失时执行 `npm install -g agent-browser`。仅检查时加 `--check-only`，自定义路径可用 `AGENT_BROWSER_BIN`。
+- 先执行 `agent-browser skills get core`。本次任务选用独立会话名，使用 `agent-browser --session <会话名> --auto-connect tab new "<设计链接>"` 复用已登录的 Chrome。后续操作沿用同一会话，使用 `snapshot` 观察页面，连接异常时运行 `agent-browser doctor`。结束时仅关闭本次创建的标签页并断开会话。
 - 安装失败时报告实际命令和错误，不得声称已经检查设计页。
 - 不得读取、打印或保存 Cookie、令牌、密码以及 `.env` 内容。
 
-优先用 Browser Harness 获取 DOM、画布、设计属性、原始资源地址和截图。截图只用于理解和验证，不能代替原始切图。
+优先用 agent-browser 获取 DOM、画布、设计属性、原始资源地址和截图。截图只用于理解和验证，不能代替原始切图。
 
 ## 2. 必须提供设计链接
 

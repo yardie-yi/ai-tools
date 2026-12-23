@@ -4,20 +4,24 @@
 
 ## Chrome 中的 iTalent
 
-所有 agent 发起的 iTalent 浏览器操作必须使用 `browser-harness`。读取其实际技能文件后，调用同名 CLI 执行。若更高优先级的平台限制禁止执行该工具，报告阻塞并停止，不绕过限制或静默换工具。
+所有 agent 发起的 iTalent 浏览器操作必须使用 `agent-browser`。读取其实际技能文件后，调用同名 CLI 执行。若更高优先级的平台限制禁止执行该工具，报告阻塞并停止，不绕过限制或静默换工具。
 
-首次连接先执行下面的实际命令，确认能取得浏览器标签页清单。先完成三项用户配置，只有运行填报任务时才连接浏览器：
+完成三项用户配置后，先运行 `agent-browser skills get core`。本次任务单独取一个会话名，用 `--auto-connect` 连接正在运行的 Chrome。下例只输出会话名和标签页数量，避免在记录中暴露页面地址。
 
 ```bash
-# 通过 browser-harness 实际连接浏览器；仅输出数量，避免泄露标签页的会话链接。
-browser-harness <<'PY'
-# 使用该工具预先导入的接口枚举标签页，而非其他浏览器控制接口。
-tabs = list_tabs()
-print("browser-harness 已连接，标签页数量：", len(tabs))
-PY
+# 仅在首次连接时生成会话名。后续命令在新终端里也要沿用同一个名称。
+set -eo pipefail
+session="italent-$$"
+printf 'session=%s\n' "$session"
+# 校验 CLI 成功状态及标签数组，连接失败时终止。
+agent-browser --session "$session" --auto-connect tab list --json | node -e '
+const response = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+if (!response.success || !Array.isArray(response.data?.tabs)) process.exit(1);
+console.log("agent-browser 已连接，标签页数量", response.data.tabs.length);
+'
 ```
 
-连接成功后，按返回的实际标签页选择或打开配置中的 iTalent 入口，继续使用 `browser-harness` 完成页面观察和操作。清单为空不代表已连接目标 iTalent 页；仍需导航并核对员工与考勤月份。记录实际命令和脱敏后的结果，不能把示例输出当成运行结果。
+后续操作使用同一 `agent-browser --session "$session" --auto-connect` 前缀。在本地按配置入口的主机名筛选 `tab list --json` 返回的 `data.tabs`，仅提取匹配的 `tabId`。用 `tab <tabId>` 切换到目标页，若没有匹配项则用 `tab new "<已配置的考勤入口>"`。用完整的 `snapshot` 核对员工、月份和表格行，操作或翻页后重新获取快照。不要在无关标签页直接执行 `open`。只有确认页面身份和月份后才能读取考勤。仅记录脱敏结果，结束时只关闭本任务新建的标签页，并断开本任务的会话。
 
 - 先列出标签页，复用用户已打开的 iTalent 页面。即使登录有效，直接访问不带参数的考勤链接也可能跳回首页。
 - 从首页进入 `员工自助` → `我的假勤` → `我的出勤`，核对目标页面和员工姓名。不要沿用上次运行中带签名参数的跳转链接。
@@ -25,7 +29,7 @@ PY
 - 日期类型按[餐补规则](../SKILL.md#餐补规则)查询并应用对应年度中国国家放假与调休安排。保留 iTalent 原始首、末打卡，工作日双缺卡及缺首卡的填报按同一规则处理；页面没有排班字段时，不因此反复要求用户确认国家日历。
 - 一次 9 月考勤查询显示共 30 条、每页 15 条、共两页，但每页最初的无障碍树仅暴露 14 个日期行。切换分页前滚动表格，按完整日期合并已读取行；根据显示总数和目标月份核对覆盖情况。缺失日期需要补读，不能直接当作未出勤。
 - 优先使用无障碍树中角色为 `row` 的节点及其当前名称提取考勤。导航或滚动后重新获取节点。页面可能嵌入 `cloud.italent.cn` 框架，需要时遵循浏览器工具的框架操作说明。
-- `browser-harness` 连接失败，不代表 iTalent 未登录。先运行 `browser-harness --doctor`，按实际错误诊断当前浏览器；仍无法连接时报告阻塞，不能切换其他控制方式读取考勤。只有当前证据显示存在权限对话框时，才按工具要求处理该对话框。
+- `agent-browser` 连接失败，不代表 iTalent 未登录。先运行 `agent-browser doctor`，按实际错误诊断当前浏览器；仍无法连接时报告阻塞，不能切换其他控制方式读取考勤。只有当前证据显示存在权限对话框时，才按工具要求处理该对话框。
 
 ## 飞书工作簿
 

@@ -33,7 +33,7 @@
 | `lark-shared` | 所有飞书操作 |
 | `lark-sheets` | 读写餐补电子表格 |
 | `lark-wiki` | 餐补链接路径包含 `/wiki/` |
-| `browser-harness` | 读取 iTalent 必需；技能和同名命令均需可用，其他浏览器工具不能替代 |
+| `agent-browser` | 读取 iTalent 必需；技能和同名命令均需可用，其他浏览器工具不能替代 |
 
 发现缺失的飞书 CLI 或配套技能后，由 agent 按下节指定的官方指南执行安装并验证；其他依赖按各自说明处理。不要把可以自行完成的安装交给用户手工执行，不编造安装来源。
 
@@ -51,38 +51,34 @@
 - 安装完成后执行 `lark-cli auth status`，并按当前技能文档核对用户身份及目标资源权限；程序安装成功不代表已登录或有表格访问权限。
 - 安装或认证失败时保留已执行命令和脱敏错误，查明原因后按指南处理；同一阻塞再次出现就停止。不要让用户手工寻找安装包或复制安装命令。
 
-## 4. 自动安装浏览器技能
+## 4. 安装和验证 agent-browser
 
-`browser-harness` 是本任务读取 iTalent 的强制依赖。分别检查实际技能文件能否读取，以及 `command -v browser-harness` 能否定位同名命令；缺哪项补哪项。宿主已有内置浏览器、其他插件或 `browser-use` 入口，都不能作为跳过 `browser-harness` 安装和实际调用的理由。
+读取 iTalent 必须使用 `agent-browser`。先检查当前宿主能否读取该 Skill 的 `SKILL.md`，再用 `command -v agent-browser` 检查 CLI。只补齐缺失项。没有本机命令执行能力时，报告原因并停止读取考勤和写表。
 
-如果宿主没有本机终端或命令执行工具（例如仅提供聊天和内置网页浏览能力），则无法自行安装和执行该 CLI。明确报告缺少执行能力并停止考勤读取及写表，请用户换到能执行本机命令的 agent 环境；不能假装安装成功，也不能改用其他浏览器继续。
+若命令缺失，先确认 Node.js 和 npm 可用，再按[官方安装说明](https://agent-browser.dev/installation)安装。安装后确认 npm 全局命令目录在 PATH 中，不改写 `HOME` 或 `CODEX_HOME`。
 
-若 `browser-harness` 命令不存在，安装官方 Python 包：
-
-<!-- 仅在缺少命令时执行；不覆盖已可用的版本。 -->
 ```bash
-# 为本机用户安装缺少的浏览器工具。
-uv tool install --python 3.12 browser-harness
+# 只在命令缺失时执行。复用当前 Chrome 无需另外下载测试浏览器。
+npm install -g agent-browser
 ```
 
-缺少 `uv` 时，由 agent 执行 `python3 -m pip install --user uv` 安装其官方 PyPI 包。安装后重新定位实际可执行文件；不能通过重写 `HOME` 或 `CODEX_HOME` 解决 PATH 问题。
+若技能文件缺失，优先从已安装的 npm 包复制匹配版本的官方 Skill。下例使用共享技能目录，其他宿主按实际发现路径调整。先核对源文件的名称、描述和正文，只写入尚不存在的目标。
 
-命令已存在但技能文件缺失时，生成用户级技能文件；输出先写临时文件，核对包含合法 frontmatter 和非空正文后，再放入尚不存在的目标位置，避免错误响应损坏技能文件：
-
-<!-- 变量只表示技能安装位置，不改变 HOME、CODEX_HOME 或其他系统变量。 -->
 ```bash
-# 定位缺失技能的目标目录；有现有文件时跳过本块。
-skill_target="${CODEX_HOME:-$HOME/.codex}/skills/browser-harness"
-mkdir -p "$skill_target"
-# 将工具自身提供的技能说明写入临时文件，核对后再命名为 SKILL.md。
-browser-harness skill > "$skill_target/SKILL.md.tmp"
+# 校验官方包内的入口文件。工作流正文由 CLI 按版本提供。
+source_skill="$(npm root -g)/agent-browser/skills/agent-browser/SKILL.md"
+target_dir="$HOME/.agents/skills/agent-browser"
+test -s "$source_skill" && grep -qx 'name: agent-browser' "$source_skill" &&
+  grep -q '^description: .' "$source_skill" && grep -q 'skills get core' "$source_skill" &&
+  mkdir -p "$target_dir" && (set -C && cat "$source_skill" > "$target_dir/SKILL.md") &&
+  cmp "$source_skill" "$target_dir/SKILL.md"
 ```
 
-读取 `SKILL.md.tmp` 确认成功后，再重命名为 `SKILL.md` 并加载。生成失败只清理本次临时文件，不清理用户已有技能。安装不自动同意浏览器权限、开启录制或创建付费云浏览器；这些步骤依实际工具要求和当前授权处理。
+若 CLI 来自其他安装渠道或包内缺少入口，按[官方技能说明](https://agent-browser.dev/skills)从 `vercel-labs/agent-browser` 仅安装 `agent-browser` 到缺失的宿主，保留现有定制版本。读取实际的 `SKILL.md` 并执行 `agent-browser skills get core`。安装过程不自动授予浏览器权限，不开启录制或云浏览器。
 
 ## 5. 安装后的验收与失败处理
 
 1. 逐个确认需要的技能存在可读取的 `SKILL.md`，并可解析 `name`、`description`；所引用的本地参考文件也要能读取。
 2. 读取新安装技能及所需参考文档，再执行后续操作。当前技能清单可能下一轮才刷新，文件已安装时按实际路径读取，不能在同一轮重复安装。
-3. 检查 `lark-cli --version`、`browser-harness --version` 和对应帮助是否能正常返回；随后读取浏览器技能，用 `browser-harness` 实际连接 Chrome，并核对 iTalent 页面、登录员工和考勤月份。版本命令成功不证明连接、考勤读取或业务访问成功。
+3. 检查 `lark-cli --version`、`agent-browser --version` 和对应帮助是否能正常返回；随后读取浏览器技能，用 `agent-browser` 实际连接 Chrome，并核对 iTalent 页面、登录员工和考勤月份。版本命令成功不证明连接、考勤读取或业务访问成功。
 4. 安装失败时先查明原因，按对应官方指南或依赖说明处理；遇到相同阻塞就停止，返回缺失技能、已尝试的安装方式、已执行命令和实际错误，以及确实需要用户处理的权限或认证事项，不要求用户打开安装链接手动安装。未确认依赖可用前，不执行餐补表写入。

@@ -4,7 +4,7 @@
 
 ## 主文章
 
-[Lauren / @poteto：The Complete Guide to pstack Pt. 1](https://x.com/poteto/status/2094457600259842065)，章节“Verification is all you need”。浏览器原站显示 2026-09-01 00:09（北京时间）。本次使用 browser-harness 读取全文及正文 14 个去重直接链接。
+[Lauren / @poteto：The Complete Guide to pstack Pt. 1](https://x.com/poteto/status/2094457600259842065)，章节“Verification is all you need”。浏览器原站显示 2026-09-01 00:09（北京时间）。原核验覆盖全文及正文中 14 个去重直接链接。后续用浏览器复核时使用 `agent-browser`。
 
 采用：让 Agent 有可重跑的控制与观测入口；用用户路径和可观察终态验收；通过 Feature Map 持久保存已核实的入口；先测基线再比较性能；根据执行反馈维护工具。
 
